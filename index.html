@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Quizmaker</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <!-- ===== APP HEADER ===== -->
+  <header class="app-header">
+    <div class="header-brand">
+      <span class="header-logo" aria-hidden="true">🧠</span>
+      <div>
+        <h1>Quizmaker</h1>
+        <p class="header-subtitle">Erstelle und spiele Quiz lokal im Browser</p>
+      </div>
+    </div>
+    <div class="header-actions">
+      <button id="btn-save-json" class="btn btn-outline" title="Quiz als JSON-Datei speichern">
+        💾 Speichern
+      </button>
+      <button id="btn-load-json" class="btn btn-outline" title="Quiz aus JSON-Datei laden">
+        📂 Laden
+      </button>
+      <!-- Hidden file input for loading JSON -->
+      <input type="file" id="input-load-json" accept=".json" hidden>
+    </div>
+  </header>
+
+  <!-- ===== TAB NAVIGATION ===== -->
+  <nav class="tab-nav" role="tablist">
+    <button class="tab-btn active" data-tab="editor" role="tab" aria-selected="true">
+      ✏️ Quiz-Editor
+    </button>
+    <button class="tab-btn" data-tab="quiz" role="tab" aria-selected="false">
+      🎮 Quiz spielen
+    </button>
+  </nav>
+
+  <!-- ===== MAIN CONTENT ===== -->
+  <main class="app-main">
+
+    <!-- ==================== EDITOR TAB ==================== -->
+    <section id="tab-editor" class="tab-section active" role="tabpanel">
+
+      <div class="editor-layout">
+
+        <!-- ----- Question List ----- -->
+        <div class="panel" id="panel-list">
+          <div class="panel-header">
+            <div class="panel-title">
+              <h2>Fragen</h2>
+              <span class="count-badge" id="q-count-badge">0</span>
+            </div>
+            <div class="panel-actions">
+              <button id="btn-new-question" class="btn btn-primary">+ Neue Frage</button>
+              <button id="btn-clear-all" class="btn btn-icon" title="Alle Fragen löschen" aria-label="Alle löschen">🗑</button>
+            </div>
+          </div>
+
+          <!-- List filters -->
+          <div class="list-filters">
+            <input
+              type="search"
+              id="filter-search"
+              class="filter-input"
+              placeholder="🔍 Fragen durchsuchen…"
+              aria-label="Fragen suchen"
+            >
+            <select id="filter-category" class="filter-select" aria-label="Kategorie filtern">
+              <option value="">Alle Kategorien</option>
+            </select>
+            <select id="filter-type" class="filter-select" aria-label="Typ filtern">
+              <option value="">Alle Typen</option>
+              <option value="single">Einfachauswahl</option>
+              <option value="multiple">Mehrfachauswahl</option>
+              <option value="boolean">Wahr/Falsch</option>
+              <option value="text">Freitext</option>
+            </select>
+          </div>
+
+          <!-- The question cards are rendered here -->
+          <div id="question-list" class="question-list"></div>
+        </div>
+
+        <!-- ----- Question Form (shown when adding/editing) ----- -->
+        <div class="panel panel-form" id="panel-form" style="display:none">
+          <div class="panel-header">
+            <h2 id="form-panel-title">Neue Frage</h2>
+            <button id="btn-close-form" class="btn btn-icon" title="Schließen" aria-label="Formular schließen">✕</button>
+          </div>
+
+          <form id="question-form" novalidate autocomplete="off">
+            <!-- Hidden ID field for edit mode -->
+            <input type="hidden" id="fld-id">
+
+            <div class="form-group">
+              <label for="fld-question">Fragetext <span class="req">*</span></label>
+              <textarea id="fld-question" rows="3" placeholder="Gib hier die Frage ein…"></textarea>
+              <p class="field-error" id="err-question" aria-live="polite"></p>
+            </div>
+
+            <div class="form-row-2">
+              <div class="form-group">
+                <label for="fld-type">Fragetyp <span class="req">*</span></label>
+                <select id="fld-type">
+                  <option value="single">Einfachauswahl (1 richtig)</option>
+                  <option value="multiple">Mehrfachauswahl (mehrere richtig)</option>
+                  <option value="boolean">Wahr / Falsch</option>
+                  <option value="text">Freitext</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label for="fld-difficulty">Schwierigkeit</label>
+                <select id="fld-difficulty">
+                  <option value="">Keine Angabe</option>
+                  <option value="leicht">Leicht</option>
+                  <option value="mittel">Mittel</option>
+                  <option value="schwer">Schwer</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label for="fld-category">Kategorie</label>
+              <input type="text" id="fld-category" placeholder="z. B. Geografie, Mathematik …">
+            </div>
+
+            <!-- Options section – visible for single / multiple -->
+            <div id="section-options">
+              <div class="options-header">
+                <label>Antwortoptionen <span class="req">*</span></label>
+                <button type="button" id="btn-add-option" class="btn btn-small btn-outline">+ Option</button>
+              </div>
+              <div id="options-container" class="options-container">
+                <!-- Rendered dynamically -->
+              </div>
+              <p class="field-error" id="err-options" aria-live="polite"></p>
+              <p class="hint" id="hint-options">Klicke ✓ um die richtige(n) Antwort(en) zu markieren.</p>
+            </div>
+
+            <!-- Boolean section – visible for boolean type -->
+            <div id="section-boolean" style="display:none">
+              <div class="form-group">
+                <label>Richtige Antwort <span class="req">*</span></label>
+                <div class="bool-choices">
+                  <label class="bool-option">
+                    <input type="radio" name="bool-answer" value="Wahr" id="bool-wahr">
+                    <span>✓ Wahr</span>
+                  </label>
+                  <label class="bool-option">
+                    <input type="radio" name="bool-answer" value="Falsch" id="bool-falsch">
+                    <span>✗ Falsch</span>
+                  </label>
+                </div>
+                <p class="field-error" id="err-boolean" aria-live="polite"></p>
+              </div>
+            </div>
+
+            <!-- Text section – visible for text type -->
+            <div id="section-text" style="display:none">
+              <div class="form-group">
+                <label for="fld-correct-text">Musterlösung <span class="req">*</span></label>
+                <input type="text" id="fld-correct-text" placeholder="Richtige Antwort eingeben…">
+                <p class="field-error" id="err-text" aria-live="polite"></p>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label for="fld-explanation">Erklärung / Lösungstext <span class="opt">(optional)</span></label>
+              <textarea id="fld-explanation" rows="2" placeholder="Erklärung zur richtigen Antwort …"></textarea>
+            </div>
+
+            <div class="form-actions">
+              <button type="submit" class="btn btn-primary" id="btn-save-question">Speichern</button>
+              <button type="button" class="btn btn-outline" id="btn-cancel-form">Abbrechen</button>
+            </div>
+          </form>
+        </div>
+
+      </div><!-- end editor-layout -->
+
+      <!-- ----- Import Panel ----- -->
+      <div class="panel panel-import">
+        <div class="panel-header">
+          <h2>📥 Importieren</h2>
+        </div>
+        <div class="import-body">
+
+          <!-- Import action buttons -->
+          <div class="import-btns">
+            <label class="btn btn-outline" for="input-import-csv">
+              📄 CSV importieren
+              <input type="file" id="input-import-csv" accept=".csv" hidden>
+            </label>
+            <label class="btn btn-outline" for="input-import-excel">
+              📊 Excel importieren
+              <input type="file" id="input-import-excel" accept=".xlsx,.xls" hidden>
+            </label>
+            <button id="btn-example-csv" class="btn btn-outline">⬇ Beispiel-CSV</button>
+            <button id="btn-demo-data" class="btn btn-outline">🎯 Demo-Daten laden</button>
+          </div>
+
+          <!-- Import preview (shown after file selection) -->
+          <div id="import-preview-area" style="display:none">
+            <div class="import-preview-header">
+              <h3>Import-Vorschau</h3>
+              <div class="import-badges">
+                <span class="badge badge-success" id="badge-valid">0 gültig</span>
+                <span class="badge badge-error" id="badge-errors" style="display:none">0 Fehler</span>
+              </div>
+            </div>
+            <div id="import-error-list" class="import-error-list" style="display:none"></div>
+            <div id="import-table-wrap" class="import-table-wrap" tabindex="0"></div>
+            <div class="import-preview-actions">
+              <button id="btn-import-confirm" class="btn btn-primary">✓ Import bestätigen</button>
+              <button id="btn-import-cancel" class="btn btn-outline">Abbrechen</button>
+            </div>
+          </div>
+
+          <!-- Format reference -->
+          <details class="format-hint">
+            <summary>ℹ️ CSV/Excel-Format anzeigen</summary>
+            <div class="format-hint-content">
+              <p>Die Datei muss folgende Spalten enthalten (erste Zeile = Kopfzeile):</p>
+              <div class="table-scroll">
+                <table class="hint-table">
+                  <thead>
+                    <tr><th>Spalte</th><th>Mögliche Werte</th><th>Pflicht?</th></tr>
+                  </thead>
+                  <tbody>
+                    <tr><td>question</td><td>Fragetext</td><td>✓</td></tr>
+                    <tr><td>type</td><td><code>single</code> | <code>multiple</code> | <code>boolean</code> | <code>text</code></td><td>✓</td></tr>
+                    <tr><td>option1 … option6</td><td>Antwortoptionen (für single/multiple)</td><td>single, multiple</td></tr>
+                    <tr><td>correct</td><td>Richtige Antwort(en); bei mehreren mit <code>;</code> trennen</td><td>✓</td></tr>
+                    <tr><td>category</td><td>Frei wählbar</td><td>–</td></tr>
+                    <tr><td>difficulty</td><td><code>leicht</code> | <code>mittel</code> | <code>schwer</code></td><td>–</td></tr>
+                    <tr><td>explanation</td><td>Erklärungstext</td><td>–</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </details>
+
+        </div>
+      </div><!-- end panel-import -->
+
+    </section><!-- end tab-editor -->
+
+
+    <!-- ==================== QUIZ TAB ==================== -->
+    <section id="tab-quiz" class="tab-section" style="display:none" role="tabpanel">
+
+      <!-- ----- Settings Screen ----- -->
+      <div id="screen-settings" class="quiz-screen">
+        <div class="panel">
+          <div class="panel-header">
+            <h2>🎮 Quiz-Einstellungen</h2>
+          </div>
+          <div id="warn-no-questions" class="alert alert-warning" style="display:none">
+            ⚠️ Noch keine Fragen vorhanden. Bitte zuerst im Editor Fragen hinzufügen oder importieren.
+          </div>
+          <div class="settings-body">
+            <div class="settings-grid">
+              <div class="form-group">
+                <label for="opt-count">Anzahl Fragen</label>
+                <input type="number" id="opt-count" min="1" value="10" class="input-sm">
+                <p class="hint" id="opt-count-hint">0 verfügbar</p>
+              </div>
+              <div class="form-group">
+                <label for="opt-category">Kategorie</label>
+                <select id="opt-category">
+                  <option value="">Alle Kategorien</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label for="opt-difficulty">Schwierigkeit</label>
+                <select id="opt-difficulty">
+                  <option value="">Alle Schwierigkeiten</option>
+                  <option value="leicht">Leicht</option>
+                  <option value="mittel">Mittel</option>
+                  <option value="schwer">Schwer</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label for="opt-timer">Timer pro Frage (Sek.)</label>
+                <input type="number" id="opt-timer" min="0" max="300" value="0" class="input-sm">
+                <p class="hint">0 = kein Timer</p>
+              </div>
+            </div>
+
+            <div class="settings-checks">
+              <label class="check-label">
+                <input type="checkbox" id="opt-shuffle-q" checked>
+                <span>Fragen mischen</span>
+              </label>
+              <label class="check-label">
+                <input type="checkbox" id="opt-shuffle-a" checked>
+                <span>Antworten mischen</span>
+              </label>
+              <label class="check-label">
+                <input type="checkbox" id="opt-show-exp">
+                <span>Erklärungen direkt nach jeder Frage anzeigen</span>
+              </label>
+            </div>
+
+            <button id="btn-start-quiz" class="btn btn-primary btn-lg">▶ Quiz starten</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- ----- Play Screen ----- -->
+      <div id="screen-play" class="quiz-screen" style="display:none">
+
+        <div class="quiz-top-bar">
+          <div class="progress-section">
+            <span id="play-progress-text" class="progress-text">Frage 1 / 10</span>
+            <div class="progress-track">
+              <div id="play-progress-bar" class="progress-fill" style="width:0%"></div>
+            </div>
+          </div>
+          <div id="play-timer-wrap" class="timer-wrap" style="display:none">
+            <span id="play-timer" class="timer-badge">⏱ <span id="timer-val">30</span>s</span>
+          </div>
+          <button id="btn-quit-quiz" class="btn btn-small btn-outline">✕ Abbrechen</button>
+        </div>
+
+        <div class="question-card">
+          <div class="question-tags">
+            <span id="play-category" class="tag tag-cat" style="display:none"></span>
+            <span id="play-difficulty" class="tag tag-diff" style="display:none"></span>
+          </div>
+          <p id="play-question" class="play-question"></p>
+          <div id="play-options" class="play-options"></div>
+          <div id="play-text-wrap" class="play-text-wrap" style="display:none">
+            <input type="text" id="play-text-answer" class="text-answer-input" placeholder="Deine Antwort …">
+          </div>
+          <div id="play-feedback" class="play-feedback" style="display:none"></div>
+        </div>
+
+        <div class="quiz-nav">
+          <button id="btn-check-answer" class="btn btn-primary">Antwort prüfen</button>
+          <button id="btn-next-question" class="btn btn-primary" style="display:none">Weiter →</button>
+          <button id="btn-finish-quiz" class="btn btn-primary" style="display:none">Auswertung →</button>
+        </div>
+
+      </div>
+
+      <!-- ----- Results Screen ----- -->
+      <div id="screen-results" class="quiz-screen" style="display:none">
+
+        <div class="results-hero">
+          <h2>🏆 Ergebnis</h2>
+
+          <div class="score-ring-wrap">
+            <!-- SVG ring: bg circle + animated score circle -->
+            <svg class="score-ring" viewBox="0 0 120 120" aria-hidden="true">
+              <circle class="ring-bg" cx="60" cy="60" r="52"/>
+              <circle class="ring-fill" cx="60" cy="60" r="52" id="result-ring"
+                stroke-dasharray="326.73"
+                stroke-dashoffset="326.73"/>
+            </svg>
+            <div class="ring-label">
+              <span id="res-percent" class="ring-percent">0 %</span>
+            </div>
+          </div>
+
+          <div class="result-stats">
+            <div class="rstat rstat-correct">
+              <span id="res-correct" class="rstat-val">0</span>
+              <span class="rstat-lbl">✓ Richtig</span>
+            </div>
+            <div class="rstat rstat-wrong">
+              <span id="res-wrong" class="rstat-val">0</span>
+              <span class="rstat-lbl">✗ Falsch</span>
+            </div>
+            <div class="rstat rstat-total">
+              <span id="res-total" class="rstat-val">0</span>
+              <span class="rstat-lbl">Gesamt</span>
+            </div>
+          </div>
+
+          <div class="result-actions">
+            <button id="btn-replay" class="btn btn-primary">🔄 Nochmal spielen</button>
+            <button id="btn-new-settings" class="btn btn-outline">⚙ Neue Einstellungen</button>
+          </div>
+        </div>
+
+        <div class="results-detail">
+          <h3>Detailauswertung</h3>
+          <div id="results-detail-list"></div>
+        </div>
+
+      </div>
+
+    </section><!-- end tab-quiz -->
+
+  </main>
+
+  <!-- SheetJS for Excel (.xlsx/.xls) import – fully client-side, no data is sent anywhere -->
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <script src="script.js"></script>
+</body>
+</html>
