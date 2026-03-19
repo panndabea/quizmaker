@@ -1,0 +1,11 @@
+question,type,option1,option2,option3,option4,correct,category,difficulty,explanation
+Was ist die Hauptstadt von Frankreich?,single,Berlin,Madrid,Paris,Rom,Paris,Geografie,leicht,Paris ist die Hauptstadt und größte Stadt Frankreichs.
+Welche Planeten gehören zum inneren Sonnensystem?,multiple,Merkur,Venus,Jupiter,Saturn,Merkur;Venus,Astronomie,mittel,"Das innere Sonnensystem umfasst Merkur, Venus, Erde und Mars."
+Ist die Erde der dritte Planet von der Sonne?,boolean,,,,,Wahr,Astronomie,leicht,Die Erde ist tatsächlich der dritte Planet von der Sonne aus gesehen.
+Wie viele Seiten hat ein Hexagon?,text,,,,,6,Mathematik,leicht,Ein Hexagon ist ein regelmäßiges Sechseck mit 6 Seiten.
+Welche Programmiersprache wurde von Guido van Rossum entwickelt?,single,Java,Python,C++,Ruby,Python,Informatik,mittel,Python wurde von Guido van Rossum in den späten 1980er Jahren entwickelt.
+Wer schrieb "Faust"?,single,Friedrich Schiller,Heinrich Heine,Johann Wolfgang von Goethe,Theodor Fontane,Johann Wolfgang von Goethe,Literatur,leicht,"Faust ist ein Werk von Johann Wolfgang von Goethe, erschienen 1808 (Teil 1)."
+Welche dieser Aussagen über den Mount Everest sind korrekt?,multiple,Er ist der höchste Berg der Erde,Er liegt in den Anden,Er wird auch Chomolungma genannt,Er ist ein Vulkan,"Er ist der höchste Berg der Erde;Er wird auch Chomolungma genannt",Geografie,mittel,"Der Mount Everest ist mit 8848 m der höchste Berg der Erde und wird auf Tibetisch Chomolungma genannt."
+Hat ein Schachbrett 64 Felder?,boolean,,,,,Wahr,Spiele,leicht,Ein Schachbrett hat 8×8 = 64 Felder.
+In welchem Jahr begann der Erste Weltkrieg?,single,1905,1912,1914,1918,1914,Geschichte,mittel,Der Erste Weltkrieg begann am 28. Juli 1914 nach dem Attentat auf Erzherzog Franz Ferdinand.
+Wie lautet die chemische Formel für Wasser?,text,,,,,H2O,Chemie,leicht,"Wasser besteht aus zwei Wasserstoffatomen und einem Sauerstoffatom, daher H2O."
