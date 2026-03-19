@@ -1519,9 +1519,8 @@ const App = (() => {
           b.classList.toggle('active', b.dataset.tab === tab);
           b.setAttribute('aria-selected', String(b.dataset.tab === tab));
         });
-        document.getElementById('tab-editor').style.display = tab === 'editor' ? '' : 'none';
-        document.getElementById('tab-quiz')  .style.display = tab === 'quiz'   ? '' : 'none';
         document.getElementById('tab-editor').classList.toggle('active', tab === 'editor');
+        document.getElementById('tab-quiz')  .classList.toggle('active', tab === 'quiz');
         if (tab === 'quiz') QuizUI.updateCategoryOptions();
       });
     });
